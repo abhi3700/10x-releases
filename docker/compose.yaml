@@ -1,0 +1,107 @@
+name: tenx
+
+services:
+  redis:
+    image: redis:8.10.1-trixie@sha256:298e5b3bc566bade82f46ad5511777a4a07a294097ce16ada2f6a42be5239df5
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --save
+      - "300"
+      - "10"
+    user: redis
+    volumes:
+      - redis-data:/data
+    networks:
+      - datastore
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+  api:
+    image: 10x-api:local
+    build:
+      context: ../..
+      dockerfile: releases/docker/Dockerfile
+      target: api
+      pull: true
+      args:
+        VCS_REF: ${VCS_REF:-local}
+    environment:
+      PORT: "10101"
+      REDIS_URI: redis://redis:6379
+      BSC_WS_RPC_URL: ${BSC_WS_RPC_URL:?Set BSC_WS_RPC_URL in releases/docker/.env}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:?Set COINGECKO_API_KEY in releases/docker/.env}
+    ports:
+      - 127.0.0.1:10101:10101
+    networks:
+      application:
+        gw_priority: 1
+      datastore: {}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+  hydra:
+    image: 10x-hydra:local
+    build:
+      context: ../..
+      dockerfile: releases/docker/Dockerfile
+      target: hydra
+      pull: true
+      args:
+        VCS_REF: ${VCS_REF:-local}
+    environment:
+      OWNER_TELEGRAM_ID: ${OWNER_TELEGRAM_ID:?Set OWNER_TELEGRAM_ID in releases/docker/.env}
+      TELOXIDE_TOKEN: ${TELOXIDE_TOKEN:?Set TELOXIDE_TOKEN in releases/docker/.env}
+      T_API_BASE_URL: http://api:10101
+    networks:
+      - application
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+
+volumes:
+  redis-data:
+
+networks:
+  application:
+  datastore:
+    internal: true

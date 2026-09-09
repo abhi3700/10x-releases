@@ -1,0 +1,24 @@
+# Use an allowlist so credentials, Git history, release artifacts, Redis data,
+# and unrelated generated files never enter this Dockerfile's build context.
+**
+
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+
+!app/
+!app/Cargo.toml
+!app/src/
+!app/src/**
+
+!crates/
+!crates/**
+
+# Keep secrets and nested build output excluded even if they appear below an
+# allowlisted source directory in the future.
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/target
+**/target/**
