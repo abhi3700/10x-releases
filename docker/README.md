@@ -34,11 +34,12 @@ Create a private environment file:
 cp releases/docker/.env.example releases/docker/.env
 ```
 
-Then replace every placeholder in `releases/docker/.env`:
+Set the required values in `releases/docker/.env`:
 
 ```dotenv
-BSC_WS_RPC_URL=wss://YOUR_BSC_WEBSOCKET_RPC_URL
-COINGECKO_API_KEY=YOUR_COINGECKO_API_KEY
+RPC_HTTP_URL=https://YOUR_RPC_HTTP_URL
+# RPC_WS_URL=wss://YOUR_RPC_WS_URL
+# COINGECKO_API_KEY=YOUR_COINGECKO_API_KEY  # Optional off-chain price lookup
 OWNER_TELEGRAM_ID=YOUR_NUMERIC_TELEGRAM_ID
 TELOXIDE_TOKEN=YOUR_TELEGRAM_BOT_TOKEN
 VCS_REF=local
@@ -46,6 +47,18 @@ VCS_REF=local
 
 The populated `.env` is ignored by Git and excluded from the Docker build context. Do not put these
 values in the Dockerfile, Compose file, image build arguments, or source control.
+
+The API uses `RPC_HTTP_URL` for chain reads and `RPC_WS_URL` for subscriptions. An existing
+WebSocket-only configuration still supports reads. To configure gateway-managed providers, pair
+each entry in `PROVIDER_NAMES` with its key in `PROVIDER_KEYS`. Set `EVM_RPC_MODE=line` to advance
+through the list on rate limits and stop with `All exhausted..` after the last key. The default
+`adaptive` mode uses `MULTI_ENABLED` and `EVM_RPC_ATTEMPTS`.
+
+For source builds, keep a `.netrc` file outside the repository with the `github.com` machine,
+your GitHub login, and a token with read access to `abhi3700/web3-rpc-gateway`. Set the file mode to
+`0600`. Compose reads `~/.config/10x/github.netrc` by default. Set `TENX_GITHUB_NETRC_FILE` to use
+another file. BuildKit mounts it only while Cargo builds.
+[Docker build secrets](https://docs.docker.com/build/building/secrets/)
 
 ## Build and start
 
@@ -186,6 +199,7 @@ docker buildx build \
   --platform linux/amd64,linux/arm64 \
   --file releases/docker/Dockerfile \
   --target api \
+  --secret id=github_netrc,src="${TENX_GITHUB_NETRC_FILE:-$HOME/.config/10x/github.netrc}" \
   --tag REGISTRY/NAMESPACE/10x-api:TAG \
   --build-arg VCS_REF="$(git rev-parse HEAD)" \
   --provenance=mode=max \
@@ -202,6 +216,7 @@ docker buildx build \
   --platform linux/amd64,linux/arm64 \
   --file releases/docker/Dockerfile \
   --target hydra \
+  --secret id=github_netrc,src="${TENX_GITHUB_NETRC_FILE:-$HOME/.config/10x/github.netrc}" \
   --tag REGISTRY/NAMESPACE/10x-hydra:TAG \
   --build-arg VCS_REF="$(git rev-parse HEAD)" \
   --provenance=mode=max \
