@@ -39,18 +39,20 @@ COPY . .
 # sources are architecture-independent; compiled output is cached per target.
 FROM builder-base AS api-builder
 
-RUN --mount=type=cache,id=tenx-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
+RUN --mount=type=secret,id=github_netrc,target=/root/.netrc,mode=0400,required=true \
+	--mount=type=cache,id=tenx-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
 	--mount=type=cache,id=tenx-cargo-git,target=/usr/local/cargo/git,sharing=locked \
 	--mount=type=cache,id=tenx-target-${TARGETARCH},target=/workspace/target,sharing=locked \
-	cargo build --locked --release --package t-api --bin t-api-service \
+	GIT_TERMINAL_PROMPT=0 cargo build --locked --release --package t-api --bin t-api-service \
 	&& install -D -m 0555 target/release/t-api-service /out/t-api-service
 
 FROM builder-base AS hydra-builder
 
-RUN --mount=type=cache,id=tenx-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
+RUN --mount=type=secret,id=github_netrc,target=/root/.netrc,mode=0400,required=true \
+	--mount=type=cache,id=tenx-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
 	--mount=type=cache,id=tenx-cargo-git,target=/usr/local/cargo/git,sharing=locked \
 	--mount=type=cache,id=tenx-target-${TARGETARCH},target=/workspace/target,sharing=locked \
-	cargo build --locked --release --package hydra --bin hydra \
+	GIT_TERMINAL_PROMPT=0 cargo build --locked --release --package hydra --bin hydra \
 	&& install -D -m 0555 target/release/hydra /out/hydra
 
 FROM ${RUNTIME_IMAGE} AS runtime-base

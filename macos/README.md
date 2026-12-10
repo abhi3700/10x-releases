@@ -10,7 +10,7 @@ The binaries require macOS 11 or newer. They are not compatible with Intel (`x86
 
 | File | Purpose |
 | --- | --- |
-| `t-api-service` | Axum API server; connects to Redis, BNB Chain RPC, and CoinGecko |
+| `t-api-service` | Axum API server that connects to Redis and BNB Chain RPC |
 | `hydra` | Hydra monitoring, backfill, prediction, strategy, and Telegram runtime |
 | `SHA256SUMS` | SHA-256 checksums for both executables |
 
@@ -27,8 +27,7 @@ brew install redis
 
 You also need:
 
-- a BNB Chain WebSocket RPC URL;
-- a CoinGecko API key;
+- BNB Chain RPC provider credentials or an explicit endpoint;
 - a Telegram bot token; and
 - the numeric Telegram user ID that Hydra should accept as its owner.
 
@@ -54,22 +53,28 @@ Copy the release environment template and edit the private `.env` file:
 cp ../.env.template .env
 ```
 
-Set every value shown below:
+Set the required values below:
 
 ```dotenv
 PORT=10101
 REDIS_URI=redis://127.0.0.1:7001
-BSC_WS_RPC_URL=wss://YOUR_BNB_CHAIN_PROVIDER
-COINGECKO_API_KEY=YOUR_COINGECKO_API_KEY
+RPC_HTTP_URL=https://YOUR_BNB_CHAIN_PROVIDER
+# RPC_WS_URL=wss://YOUR_BNB_CHAIN_PROVIDER
+# COINGECKO_API_KEY=YOUR_COINGECKO_API_KEY  # Optional off-chain price lookup
 
 OWNER_TELEGRAM_ID=YOUR_NUMERIC_TELEGRAM_ID
 TELOXIDE_TOKEN=YOUR_TELEGRAM_BOT_TOKEN
 T_API_BASE_URL=http://127.0.0.1:10101
 ```
 
-> `COINGECKO_API_KEY` is kept as optional to keep a low running cost. Therefore, all the price_usd is calculated as 1:1 pricing for stablecoins.
+Market snapshots use BNB Chain pools and value USDT and USDC at $1 each. The optional CoinGecko key is for the off-chain price helper.
 
 Do not commit or share `.env`; it contains credentials.
+
+The API uses HTTP for chain reads and WebSocket for subscriptions. A WebSocket-only setup still
+supports reads. For gateway-managed providers, pair entries in `PROVIDER_NAMES` and
+`PROVIDER_KEYS`. Set `EVM_RPC_MODE=line` to advance through the keys on rate limits and stop
+with `All exhausted..` after the last key.
 
 The API binds to all network interfaces. Run it only on a trusted network, keep the macOS firewall
 enabled, and do not expose its port directly to the public internet.

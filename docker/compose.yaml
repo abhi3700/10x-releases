@@ -41,13 +41,21 @@ services:
       dockerfile: releases/docker/Dockerfile
       target: api
       pull: true
+      secrets:
+        - github_netrc
       args:
         VCS_REF: ${VCS_REF:-local}
     environment:
       PORT: "10101"
       REDIS_URI: redis://redis:6379
-      BSC_WS_RPC_URL: ${BSC_WS_RPC_URL:?Set BSC_WS_RPC_URL in releases/docker/.env}
-      COINGECKO_API_KEY: ${COINGECKO_API_KEY:?Set COINGECKO_API_KEY in releases/docker/.env}
+      RPC_HTTP_URL: ${RPC_HTTP_URL:-}
+      RPC_WS_URL: ${RPC_WS_URL:-}
+      PROVIDER_NAMES: ${PROVIDER_NAMES:-}
+      PROVIDER_KEYS: ${PROVIDER_KEYS:-}
+      EVM_RPC_MODE: ${EVM_RPC_MODE:-adaptive}
+      MULTI_ENABLED: ${MULTI_ENABLED:-false}
+      EVM_RPC_ATTEMPTS: ${EVM_RPC_ATTEMPTS:-2}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
     ports:
       - 127.0.0.1:10101:10101
     networks:
@@ -75,6 +83,8 @@ services:
       dockerfile: releases/docker/Dockerfile
       target: hydra
       pull: true
+      secrets:
+        - github_netrc
       args:
         VCS_REF: ${VCS_REF:-local}
     environment:
@@ -100,6 +110,10 @@ services:
 
 volumes:
   redis-data:
+
+secrets:
+  github_netrc:
+    file: ${TENX_GITHUB_NETRC_FILE:-${HOME}/.config/10x/github.netrc}
 
 networks:
   application:
