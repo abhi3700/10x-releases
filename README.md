@@ -30,8 +30,9 @@ compilation step.
 
 #### Configure the API endpoint
 
-Before serving or deploying the app, open `app/dist/runtime-config.js` and change `apiBaseUrl` to the
-API URL that users' browsers can reach:
+The packaged app defaults to `http://127.0.0.1:10101` for a browser on the API host. When opened
+through the 10x Tailscale Serve URL on port `10103`, it uses the same HTTPS hostname on port
+`10101`. For a different deployment, edit `apiBaseUrl` in `app/dist/runtime-config.js`:
 
 ```js
 globalThis.__TENX_CONFIG__ = {
@@ -39,11 +40,7 @@ globalThis.__TENX_CONFIG__ = {
 };
 ```
 
-The release script initially sets this value to `http://0.0.0.0:10101`. That is a server bind
-address, not a suitable public browser destination. Use `http://127.0.0.1:10101` when the browser and
-API run on the same machine, or use the API's LAN, Tailscale, or public URL as appropriate. An app
-hosted over HTTPS, including Cloudflare Pages, normally needs an HTTPS API endpoint to avoid browser
-mixed-content blocking.
+Use an HTTPS API URL when hosting the app over HTTPS, including on Cloudflare Pages.
 
 Changing `runtime-config.js` does not require recompiling the app.
 
@@ -52,7 +49,7 @@ Changing `runtime-config.js` does not require recompiling the app.
 From the `releases/app/` directory:
 
 ```bash
-npx serve dist --single -l tcp://0.0.0.0:10103
+npx serve dist --single -l tcp://127.0.0.1:10103
 ```
 
 Then open `http://127.0.0.1:10103`.
