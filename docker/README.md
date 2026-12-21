@@ -51,8 +51,10 @@ values in the Dockerfile, Compose file, image build arguments, or source control
 The API uses `RPC_HTTP_URL` for chain reads and `RPC_WS_URL` for subscriptions. An existing
 WebSocket-only configuration still supports reads. To configure gateway-managed providers, pair
 each entry in `PROVIDER_NAMES` with its key in `PROVIDER_KEYS`. Set `EVM_RPC_MODE=line` to advance
-through the list on rate limits and stop with `All exhausted..` after the last key. The default
-`adaptive` mode uses `MULTI_ENABLED` and `EVM_RPC_ATTEMPTS`.
+through the list on rate limits and stop with `All exhausted..` after the last key. Line mode resumes
+at the position saved in Redis when the API restarts. Set `start_index=0` to start at the first key
+and save that position. Leave `start_index` blank to resume automatically. The default `adaptive`
+mode uses `MULTI_ENABLED` and `EVM_RPC_ATTEMPTS`.
 
 For source builds, keep a `.netrc` file outside the repository with the `github.com` machine,
 your GitHub login, and a token with read access to `abhi3700/web3-rpc-gateway`. Set the file mode to

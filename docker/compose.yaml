@@ -53,6 +53,7 @@ services:
       PROVIDER_NAMES: ${PROVIDER_NAMES:-}
       PROVIDER_KEYS: ${PROVIDER_KEYS:-}
       EVM_RPC_MODE: ${EVM_RPC_MODE:-adaptive}
+      start_index: ${start_index:-}
       MULTI_ENABLED: ${MULTI_ENABLED:-false}
       EVM_RPC_ATTEMPTS: ${EVM_RPC_ATTEMPTS:-2}
       COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
